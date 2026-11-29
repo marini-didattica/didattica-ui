@@ -1,0 +1,5 @@
+/target
+/.didattica-ui
+*.pdf
+*.swp
+.DS_Store

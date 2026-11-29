@@ -1,0 +1,22 @@
+[package]
+name = "didattica-ui"
+version = "0.1.0"
+edition = "2024"
+description = "A fast, keyboard-first GPUI frontend for the materiale repository"
+license = "MIT"
+
+[dependencies]
+gpui = "0.2.2"
+# Pinned: libc 0.2.187 removed ENOATTR on Linux, which xattr 0.2 still uses.
+libc = "=0.2.186"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
+[profile.dev]
+opt-level = 1
