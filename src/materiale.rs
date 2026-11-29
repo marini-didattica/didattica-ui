@@ -252,3 +252,29 @@ pub fn value_string(value: &Value) -> String {
         other => other.to_string(),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decodes_snapshot_fixture() {
+        let state = from_json(include_bytes!("../tests/fixtures/state.json")).unwrap();
+        assert_eq!(state.version, 1);
+        assert_eq!(state.tests.len(), 1);
+        assert_eq!(state.cohorts.len(), 1);
+        assert_eq!(state.cohorts[0].students.len(), 2);
+        assert_eq!(state.tests[0].attempts[0].display_name, "Mario Rossi");
+    }
+
+    #[test]
+    fn rejects_unsupported_versions() {
+        let json = include_str!("../tests/fixtures/state.json").replacen(
+            "\"version\": 1",
+            "\"version\": 2",
+            1,
+        );
+        let error = from_json(json.as_bytes()).unwrap_err();
+        assert!(error.contains("versione non supportata"));
+    }
+}
