@@ -1537,7 +1537,19 @@ impl DidatticaApp {
             .text_color(text_color)
             .cursor_pointer()
             .child(if event.has_grade {
-                format_grade_value(event.grade) + if event.lode { "L" } else { "" }
+                let mut text = format_grade_value(event.grade);
+                if event.lode {
+                    text.push('L');
+                }
+                match event.grade_adjusted.as_str() {
+                    "raised" => text.push('↑'),
+                    "lowered" => text.push('↓'),
+                    _ => {}
+                }
+                if !event.count_in_stats {
+                    text.push('⊘');
+                }
+                text
             } else {
                 "—".to_string()
             });
@@ -1604,6 +1616,7 @@ impl DidatticaApp {
                     .child(div().w(px(4.)).h(px(16.)).bg(rgb(MAGENTA)))
                     .child(meta("override test")),
             )
+            .child(meta("⊘ not counted in stats · ↑ min grade · ↓ max grade"))
             .child(subtle_rule());
 
         let Some(student) = class.students.get(self.grades.row) else {
@@ -1665,6 +1678,13 @@ impl DidatticaApp {
                         .child(meta("Grade"))
                         .child(grade_tag_value(event.grade, event.has_grade, event.lode)),
                 );
+            if !event.grade_adjusted.is_empty() && event.grade_adjusted != "override" {
+                lines = lines.child(meta(format!(
+                    "converted {} → {}",
+                    format_stat(event.grade_converted),
+                    format_stat(event.grade)
+                )));
+            }
             if event.is_override {
                 lines = lines.child(
                     div()
@@ -1672,6 +1692,17 @@ impl DidatticaApp {
                         .text_color(rgb(MAGENTA))
                         .child("▎ override test"),
                 );
+            }
+            if event.grade_override {
+                let mut note = "override grade".to_string();
+                if !event.grade_override_reason.is_empty() {
+                    note.push_str(": ");
+                    note.push_str(&event.grade_override_reason);
+                }
+                lines = lines.child(meta(note));
+            }
+            if !event.count_in_stats {
+                lines = lines.child(meta("⊘ not counted in stats"));
             }
         }
 

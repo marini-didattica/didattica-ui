@@ -6,6 +6,10 @@ use std::fmt;
 use std::path::Path;
 use std::process::Command;
 
+fn default_true() -> bool {
+    true
+}
+
 /// The snapshot consumed by both the TUI and this UI.
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -62,8 +66,15 @@ pub struct Attempt {
     pub total: Option<f64>,
     pub max_points: Option<f64>,
     pub grade: Option<f64>,
+    pub grade_converted: Option<f64>,
+    pub grade_adjusted: Option<String>,
+    #[serde(default)]
+    pub grade_override: bool,
+    pub grade_override_reason: Option<String>,
     pub grade_max: Option<f64>,
     pub lode: Option<bool>,
+    #[serde(default = "default_true")]
+    pub count_in_stats: bool,
     pub valid: bool,
     pub via: String,
     pub test_override: bool,
@@ -108,6 +119,10 @@ pub struct Manifest {
     pub title: Option<String>,
     pub subtitle: Option<String>,
     pub import_answers: bool,
+    #[serde(default = "default_true")]
+    pub count_in_stats: bool,
+    pub min_grade: Option<f64>,
+    pub max_grade: Option<f64>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
@@ -130,8 +145,15 @@ pub struct Student {
     pub total: Option<f64>,
     pub max_points: Option<f64>,
     pub grade: Option<f64>,
+    pub grade_converted: Option<f64>,
+    pub grade_adjusted: Option<String>,
+    #[serde(default)]
+    pub grade_override: bool,
+    pub grade_override_reason: Option<String>,
     pub grade_max: Option<f64>,
     pub lode: Option<bool>,
+    #[serde(default = "default_true")]
+    pub count_in_stats: bool,
     pub overrides: Vec<Override>,
     pub correction_source: Option<String>,
 }

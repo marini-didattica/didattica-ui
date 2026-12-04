@@ -18,9 +18,14 @@ pub struct GradeEvent {
     pub set: String,
     pub date: String,
     pub grade: f64,
+    pub grade_converted: f64,
     pub has_grade: bool,
     pub lode: bool,
     pub is_override: bool,
+    pub count_in_stats: bool,
+    pub grade_adjusted: String,
+    pub grade_override: bool,
+    pub grade_override_reason: String,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -218,12 +223,20 @@ impl GradeData {
                     set: attempt.set.clone().unwrap_or_default(),
                     date: cohort_info.date.clone(),
                     grade,
+                    grade_converted: attempt.grade_converted.unwrap_or(grade),
                     has_grade,
                     lode: attempt.lode.unwrap_or(false),
                     is_override: attempt.test_override
                         || attempt.via == "override"
                         || (!cohort_info.main_test.is_empty()
                             && test.name != cohort_info.main_test),
+                    count_in_stats: attempt.count_in_stats,
+                    grade_adjusted: attempt.grade_adjusted.clone().unwrap_or_default(),
+                    grade_override: attempt.grade_override,
+                    grade_override_reason: attempt
+                        .grade_override_reason
+                        .clone()
+                        .unwrap_or_default(),
                 };
 
                 builder.months.insert(
@@ -462,12 +475,14 @@ pub fn normalize_grade(total: Option<f64>, base: f64, minimum: f64, maximum: f64
 }
 
 fn normalize_attempt_grade(attempt: &Attempt, set: Option<&Set>, base: f64) -> (f64, bool) {
-    let (minimum, maximum) = grade_range(set);
-    if let Some(grade) = normalize_grade(attempt.total, base, minimum, maximum) {
+    // The snapshot already contains the final grade: it applies the manifest
+    // min/max bounds and any roster override on top of the conversion.
+    if let Some(grade) = attempt.grade {
         return (grade, true);
     }
-    match attempt.grade {
-        Some(grade) => (grade.clamp(minimum, maximum), true),
+    let (minimum, maximum) = grade_range(set);
+    match normalize_grade(attempt.total, base, minimum, maximum) {
+        Some(grade) => (grade, true),
         None => (0.0, false),
     }
 }
@@ -475,15 +490,18 @@ fn normalize_attempt_grade(attempt: &Attempt, set: Option<&Set>, base: f64) -> (
 pub fn compute_stats(events: &[GradeEvent]) -> GradeStats {
     let values: Vec<f64> = events
         .iter()
-        .filter(|event| event.has_grade)
+        .filter(|event| event.has_grade && event.count_in_stats)
         .map(|event| event.grade)
         .collect();
     let mut stats = GradeStats {
         failing: events
             .iter()
-            .filter(|event| event.has_grade && event.grade < 6.0)
+            .filter(|event| event.has_grade && event.count_in_stats && event.grade < 6.0)
             .count(),
-        lode: events.iter().filter(|event| event.lode).count(),
+        lode: events
+            .iter()
+            .filter(|event| event.count_in_stats && event.lode)
+            .count(),
         ..GradeStats::default()
     };
     let Some(&first) = values.first() else {
@@ -538,11 +556,13 @@ mod tests {
             GradeEvent {
                 grade: 8.0,
                 has_grade: true,
+                count_in_stats: true,
                 ..GradeEvent::default()
             },
             GradeEvent {
                 grade: 4.0,
                 has_grade: true,
+                count_in_stats: true,
                 ..GradeEvent::default()
             },
             GradeEvent::default(),

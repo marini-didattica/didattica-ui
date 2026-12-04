@@ -110,7 +110,9 @@ Press `?` or `F1` for the full in-app reference. The essentials:
 
 Grades add `[`/`]` for classes, `H`/`L` for months, `h`/`l` for grades,
 `0`/`$` for the first/last grade, `tab` for the next test card, `s` for the
-legend/stats panel and `x` for empty months.
+legend/stats panel and `x` for empty months. Grade cards use the same markers
+as the TUI: `⊘` marks a correction excluded from statistics and `↑`/`↓` mark a
+grade raised or lowered by the manifest bounds.
 
 ### Mouse
 
