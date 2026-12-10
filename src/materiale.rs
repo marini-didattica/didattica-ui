@@ -10,6 +10,14 @@ fn default_true() -> bool {
     true
 }
 
+fn default_grade_range_min() -> f64 {
+    3.0
+}
+
+fn default_grade_range_max() -> f64 {
+    10.0
+}
+
 /// The snapshot consumed by both the TUI and this UI.
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -43,8 +51,6 @@ pub struct Set {
     pub name: String,
     pub max_points: f64,
     pub laude_threshold: f64,
-    pub grade_min: f64,
-    pub grade_max: f64,
     pub exercise_count: i64,
     pub title: Option<String>,
     pub class: Option<String>,
@@ -121,8 +127,12 @@ pub struct Manifest {
     pub import_answers: bool,
     #[serde(default = "default_true")]
     pub count_in_stats: bool,
-    pub min_grade: Option<f64>,
-    pub max_grade: Option<f64>,
+    #[serde(default = "default_grade_range_min")]
+    pub grade_range_min: f64,
+    #[serde(default = "default_grade_range_max")]
+    pub grade_range_max: f64,
+    pub grade_hard_min: Option<f64>,
+    pub grade_hard_max: Option<f64>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]

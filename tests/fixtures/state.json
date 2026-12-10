@@ -15,8 +15,6 @@
           "name": "A",
           "maxPoints": 10.0,
           "laudeThreshold": 10.0,
-          "gradeMin": 3.0,
-          "gradeMax": 10.0,
           "exerciseCount": 3,
           "title": "Prova 1",
           "class": "2A",
@@ -92,7 +90,13 @@
         "answerFolder": "answers",
         "title": "Prova 1",
         "subtitle": null,
-        "importAnswers": true
+        "importAnswers": true,
+        "countInStats": true,
+        "gradeRangeMin": 3.0,
+        "gradeRangeMax": 10.0,
+        "gradeHardMin": null,
+        "gradeHardMax": null,
+        "gradeRounding": 0.5
       },
       "testName": "prova-1",
       "testPath": "/tmp/materiale/tests/prova-1/test.json",

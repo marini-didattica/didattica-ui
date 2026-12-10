@@ -160,6 +160,18 @@ impl GradeData {
             }
         }
 
+        let cohort_ranges: HashMap<String, (f64, f64)> = state
+            .cohorts
+            .iter()
+            .map(|cohort| {
+                let (minimum, maximum) = match &cohort.manifest {
+                    Some(manifest) => manifest_grade_range(manifest),
+                    None => (3.0, 10.0),
+                };
+                (cohort_key(&cohort.class, &cohort.name), (minimum, maximum))
+            })
+            .collect();
+
         let mut seen_events: HashSet<String> = HashSet::new();
         for test in &state.tests {
             for attempt in &test.attempts {
@@ -212,7 +224,11 @@ impl GradeData {
 
                 let set = find_set(test, attempt.set.as_deref().unwrap_or_default());
                 let base = attempt_grade_base(attempt, set);
-                let (grade, has_grade) = normalize_attempt_grade(attempt, set, base);
+                let (minimum, maximum) = cohort_ranges
+                    .get(&cohort_key(&attempt.class, &attempt.cohort))
+                    .copied()
+                    .unwrap_or((3.0, 10.0));
+                let (grade, has_grade) = normalize_attempt_grade(attempt, base, minimum, maximum);
                 let month = month_from_date(&cohort_info.date);
                 let event = GradeEvent {
                     class: attempt.class.clone(),
@@ -450,12 +466,12 @@ fn attempt_grade_base(attempt: &Attempt, set: Option<&Set>) -> f64 {
     }
 }
 
-pub fn grade_range(set: Option<&Set>) -> (f64, f64) {
+pub fn manifest_grade_range(manifest: &crate::materiale::Manifest) -> (f64, f64) {
     let mut minimum = 3.0;
     let mut maximum = 10.0;
-    if let Some(set) = set {
-        minimum = set.grade_min;
-        maximum = set.grade_max;
+    if manifest.grade_range_max > 0.0 {
+        minimum = manifest.grade_range_min;
+        maximum = manifest.grade_range_max;
     }
     if maximum <= minimum {
         maximum = minimum + 1.0;
@@ -463,8 +479,8 @@ pub fn grade_range(set: Option<&Set>) -> (f64, f64) {
     (minimum, maximum)
 }
 
-/// 0..base is compressed linearly onto grade-min..grade-max; scores above the
-/// base are capped at grade-max.
+/// 0..base is compressed linearly onto grade-range-min..grade-range-max;
+/// scores above the base are capped at grade-range-max.
 pub fn normalize_grade(total: Option<f64>, base: f64, minimum: f64, maximum: f64) -> Option<f64> {
     let total = total?;
     if base <= 0.0 {
@@ -474,13 +490,17 @@ pub fn normalize_grade(total: Option<f64>, base: f64, minimum: f64, maximum: f64
     Some(minimum + (value / base) * (maximum - minimum))
 }
 
-fn normalize_attempt_grade(attempt: &Attempt, set: Option<&Set>, base: f64) -> (f64, bool) {
+fn normalize_attempt_grade(
+    attempt: &Attempt,
+    base: f64,
+    minimum: f64,
+    maximum: f64,
+) -> (f64, bool) {
     // The snapshot already contains the final grade: it applies the manifest
-    // min/max bounds and any roster override on top of the conversion.
+    // hard bounds and any roster override on top of the conversion.
     if let Some(grade) = attempt.grade {
         return (grade, true);
     }
-    let (minimum, maximum) = grade_range(set);
     match normalize_grade(attempt.total, base, minimum, maximum) {
         Some(grade) => (grade, true),
         None => (0.0, false),
